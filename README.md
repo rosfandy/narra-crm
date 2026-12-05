@@ -1,78 +1,69 @@
 # Narra CRM
 
-AI-powered CRM for small sales teams. Core CRM (contacts, companies, deals, pipeline, tasks, notes) plus provider-agnostic AI: customer analysis, insights, a grounded chat assistant, and follow-up drafts — with optional long-term memory via [Hindsight](https://github.com/hindsight-ai).
+Narra is an AI-powered CRM for small sales teams. It covers the everyday sales workflow — contacts, companies, deals, tasks, notes — and adds a layer of AI that reads your own CRM data to analyze customers, surface insights, answer questions, and draft follow-ups. Every AI feature is grounded in recorded facts: the AI cites its sources, never invents commitments or conversations, and never acts on its own — drafts are suggestions a human reviews, edits, and sends.
 
-## Structure
+## Features
 
-| Path | What it is |
+### Core CRM
+
+- **Contacts & companies** — full CRUD, statuses (lead → prospect → customer → inactive), company linking, per-contact activity timeline.
+- **Deals & pipeline** — drag-and-drop Kanban board over customizable stages, deal values in any currency, won/lost handled as terminal states, contact/company/deal cross-links.
+- **Tasks** — owners, priorities, due dates, completion flow; overdue tasks feed the dashboard.
+- **Notes** — free-form notes per contact, which also serve as grounding material for AI analysis and memory.
+- **Dashboard** — "needs attention" summary, pipeline distribution, upcoming tasks.
+- **Workspaces & roles** — every record is workspace-scoped; members with owner/member roles; per-user settings (profile, preferences, pipeline stages).
+
+### AI layer
+
+- **Customer analysis** — one click summarizes a contact: needs, pain points, buying signals, concerns, and a recommended next action — derived only from that contact's CRM records.
+- **AI insights** — analysis results become categorized insight cards (buying signals, customer concerns, sales opportunities, follow-up recommendations), filterable and linked back to the contact and its source notes. Re-analyzing replaces insights instead of duplicating them.
+- **AI assistant** — chat about a single customer or the whole workspace. Answers are grounded in real records and cite their sources as clickable chips; questions survive provider failures so they can be retried.
+- **Follow-up generator** — drafts a message, communication angle, and next action from the customer's context. Drafts are editable, nothing is sent automatically, and a recommendation can be turned into a task in one click.
+- **Customer memory** — long-term recall beyond the CRM record via Hindsight: notes are retained as facts, and the assistant/recall can query "what do I remember about this customer".
+
+## How the AI is built
+
+- **Provider-agnostic** — any OpenAI-compatible endpoint works (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, key, temperature, timeouts — all configuration, nothing hardcoded). A deterministic `fake` provider runs the whole AI surface for local development and tests.
+- **Grounded by design** — every AI call receives structured CRM context (the contact's records, or the workspace's open deals and overdue tasks). If the records don't contain an answer, the model is instructed to say so rather than guess.
+- **Degrades gracefully** — LLM or Hindsight outages never take the CRM down: AI endpoints return `503` with stable, retryable error codes, and failed analyses are stored and visible so they can be retried.
+- **Memory isolation** — Hindsight is only touched by a dedicated service; memory scopes map to `workspace:{id}:contact:{id}` banks, and routes never talk to it directly.
+- **Human in the loop** — the assistant and follow-up generator cannot send messages; they produce editable drafts, and the user decides what happens next.
+
+## Tech stack
+
+| Layer | Choices |
 | --- | --- |
-| `app/` | React 19 + Vite + Tailwind frontend |
-| `server/` | Express 5 + Prisma + PostgreSQL API (`/api/v1`, envelope responses, workspace-scoped) |
-| `docker-compose.yml` | Two PostgreSQL instances: dev (`:5435`) and test (`:5434`) |
+| Frontend | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router 7, Phosphor icons, oxlint |
+| Backend | Node.js, Express 5, Prisma ORM, PostgreSQL 16, Zod validation, JWT sessions in httpOnly cookies, bcrypt, rate-limited auth |
+| AI | OpenAI-compatible chat-completions (text + strict JSON-schema structured output), Hindsight for semantic memory |
+| Testing | Vitest + Supertest — 120+ API tests covering auth, workspace isolation, CRUD flows, and every AI feature with injected fakes |
 
-Single npm package at the root — all scripts run from the repo root.
+## Project layout
 
-## Requirements
-
-- Node.js 22+
-- Docker (for the databases)
-- An OpenAI-compatible LLM endpoint for AI features — optional; the CRM works without it
-
-## Quick start
-
-```bash
-# 1. Databases
-docker compose up -d          # or: npm run db:up
-
-# 2. Dependencies (single install for app + server, runs prisma generate)
-npm install
-
-# 3. Environment
-cp server/.env.example server/.env
-#   edit server/.env — set JWT_SECRET, and AI_* / HINDSIGHT_* if you want AI features
-
-# 4. Schema + demo data
-npx prisma migrate deploy --schema server/prisma/schema.prisma
-npm run seed
-
-# 5. Run both apps
-npm run dev
+```
+├── app/                    # React frontend
+│   └── src/
+│       ├── features/       # one folder per domain (contacts, deals, ai, assistant, …)
+│       ├── components/     # layout + shared UI primitives
+│       └── pages/          # route-level pages (lazy-loaded)
+├── server/                 # Express API
+│   ├── src/
+│   │   ├── modules/        # one module per domain: routes, schemas, service
+│   │   ├── services/       # cross-cutting: AI providers, orchestrator, Hindsight client
+│   │   └── middleware/     # auth, validation, error mapping
+│   ├── prisma/             # schema, migrations, seed
+│   └── tests/              # Vitest + Supertest API suite
+└── docker-compose.yml      # PostgreSQL dev (:5435) and test (:5434) databases
 ```
 
-Open **http://localhost:5173** and sign in with **demo@narra.test / demo1234**.
+## Development
 
-## Scripts
+Requirements: Node 22+, Docker. `npm install` at the root, copy `server/.env.example` to `server/.env`, then:
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | API (`:4000`) + web (`:5173`) together via `dev.ps1` / `dev.sh` |
-| `npm run dev:api` / `npm run dev:app` | Run one side only |
-| `npm run build` | Type-check and build the frontend (`app/dist`) |
-| `npm run test` | Server test suite (uses the `:5434` test database) |
-| `npm run lint` / `npm run typecheck` | oxlint and `tsc --noEmit` for both sides |
-| `npm run seed` | Wipe and re-create the demo workspace with sample data (safe to re-run) |
-| `npm run db:up` / `db:push` / `db:studio` | Start databases / push schema / inspect data |
+```bash
+npm run db:up     # start PostgreSQL
+npm run seed      # schema + demo data (demo@narra.test / demo1234)
+npm run dev       # API on :4000, web on :5173
+```
 
-## Configuration (`server/.env`)
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string (dev db on `:5435`) |
-| `JWT_SECRET` | Session signing secret (min 16 chars) |
-| `CORS_ORIGIN` | Frontend origin (`http://localhost:5173`) |
-| `AI_PROVIDER` | `openai-compatible` \| `openai` \| `fake` |
-| `AI_BASE_URL` | OpenAI-compatible endpoint, e.g. `https://host/v1` |
-| `AI_API_KEY` | API key for that endpoint |
-| `AI_MODEL` | Model name, e.g. `zai/glm-5.3-flash` |
-| `AI_TEMPERATURE` / `AI_MAX_TOKENS` / `AI_TIMEOUT` | Generation settings |
-| `HINDSIGHT_API_URL` | Hindsight memory service (unset = memory features report unavailable) |
-| `HINDSIGHT_API_KEY` / `HINDSIGHT_TIMEOUT` | Hindsight auth and timeout |
-
-No provider or model is hardcoded — any OpenAI-compatible endpoint works, and `AI_PROVIDER=fake` runs the AI surface deterministically for local development and tests.
-
-## Design notes
-
-- **Graceful degradation** — if the LLM or Hindsight is down, the CRM keeps working; AI endpoints return `503` with a stable, retryable error code.
-- **Memory isolation** — Hindsight is never called from route handlers, and memory scopes map to `workspace:{id}:contact:{id}` banks.
-- **Human-in-the-loop AI** — the assistant and follow-up generator never send anything automatically; drafts are user-editable, and a task can be created from a recommendation.
-- **Grounding** — AI answers cite their sources (contact, notes, deals, tasks) and must not present assumptions as recorded facts.
+All scripts (`test`, `lint`, `typecheck`, `build`, …) live in the root `package.json`.
