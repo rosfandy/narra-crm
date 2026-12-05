@@ -1,5 +1,12 @@
 # Narra CRM
 
+[![CI](https://github.com/rosfandy/narra-crm/actions/workflows/ci.yml/badge.svg)](https://github.com/rosfandy/narra-crm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node](https://img.shields.io/badge/node-22+-green.svg)
+![React](https://img.shields.io/badge/React-19-61dafb.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
+
 Narra is an AI-powered CRM for small sales teams. It covers the everyday sales workflow: contacts, companies, deals, tasks, notes. On top of that sits an AI layer that reads your own CRM data to analyze customers, surface insights, answer questions, and draft follow-ups. Every AI feature is grounded in recorded facts. The AI cites its sources, never invents commitments or conversations, and never acts on its own: drafts are suggestions a human reviews, edits, and sends.
 
 ## Features

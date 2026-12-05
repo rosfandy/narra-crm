@@ -2,6 +2,7 @@
   "name": "narra",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "postinstall": "cd server && prisma generate",

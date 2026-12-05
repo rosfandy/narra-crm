@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: narra
+          POSTGRES_PASSWORD: narra
+          POSTGRES_DB: narra_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U narra -d narra_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://narra:narra@localhost:5434/narra_test
+      JWT_SECRET: ci-secret-ci-secret-1234567
+      CORS_ORIGIN: http://localhost:5173
+      AI_PROVIDER: fake
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy --schema server/prisma/schema.prisma
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
