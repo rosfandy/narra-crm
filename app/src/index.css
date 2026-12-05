@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Spreadsheet cell borders from the Stitch design */
+.crm-cell {
+  border-bottom: 1px solid #ebecef;
+  border-right: 1px solid #ebecef;
+}
+.crm-header-cell {
+  border-bottom: 1px solid #dcdfe4;
+  border-right: 1px solid #ebecef;
+}
+
+/* Drawer overlays the page and slides in from the right; the table underneath does not move */
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes drawer-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+.animate-drawer-in { animation: drawer-in 220ms ease-out; }
+.animate-drawer-out { animation: drawer-out 180ms ease-in forwards; }
+
+/* Thin scrollbars, as in the Stitch design */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #fdfdfd; }
+::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
